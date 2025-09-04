@@ -15,6 +15,7 @@ import (
 	"woody-wood-portail/cmd/config"
 	"woody-wood-portail/cmd/logger"
 
+	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
@@ -28,7 +29,26 @@ func RegisterGateHandlers(e *echo.Echo, model *Model, openChannel chan struct{})
 		return key == config.Config.Gate.Secret, nil
 	}))
 
+	gateRoutes.GET("/verify", func(c echo.Context) error {
+		return c.NoContent(200)
+	})
+
+	var upgrader = websocket.Upgrader{
+		ReadBufferSize:  1024,
+		WriteBufferSize: 1024,
+	}
+
 	gateHandler := func(c echo.Context) error {
+		if c.Request().Header.Get("Connection") == "upgrade" && c.Request().Header.Get("Upgrade") == "websocket" {
+			ws, err := upgrader.Upgrade(c.Response(), c.Request(), nil)
+			if err != nil {
+				logger.Log.Err(err).Msg("failed to upgrade the websocket connection")
+				return err
+			}
+			logger.Log.Info().Msg("websocket successfully opened")
+			ws.Close()
+		}
+
 		model.gateConnected()
 		defer model.gateDisconnected()
 
@@ -64,17 +84,17 @@ func RegisterGateHandlers(e *echo.Echo, model *Model, openChannel chan struct{})
 		firmwareVersion, err := getCurrentFirmwareVersion()
 		if err != nil {
 			logger.Log.Error().Err(err).Msg("Failed to get firmware version")
-			return c.NoContent(500)
+			return c.NoContent(http.StatusInternalServerError)
 		}
 
 		if runningVersion, exists := c.Request().Header["X-Esp32-Version"]; exists {
 			if len(runningVersion) != 1 {
 				logger.Log.Error().Msg("Version Header (X-Esp32-Version) is present more than once")
-				return c.NoContent(500)
+				return c.NoContent(http.StatusInternalServerError)
 			}
 
 			if runningVersion[0] == firmwareVersion {
-				return c.NoContent(304)
+				return c.NoContent(http.StatusNotModified)
 			}
 		}
 
@@ -84,16 +104,16 @@ func RegisterGateHandlers(e *echo.Echo, model *Model, openChannel chan struct{})
 		if err != nil {
 			if os.IsNotExist(err) {
 				logger.Log.Warn().Str("firmware path", firmwarePath).Msg("No firmware uploaded yet")
-				return c.NoContent(304)
+				return c.NoContent(http.StatusNotModified)
 			}
 			logger.Log.Error().Err(err).Str("firmware path", firmwarePath).Msg("Failed to open firmware file")
-			return c.NoContent(500)
+			return c.NoContent(http.StatusInternalServerError)
 		}
 
 		md5Hasher := md5.New()
 		if _, err := io.Copy(md5Hasher, bytes.NewReader(firmwareFile)); err != nil {
 			logger.Log.Error().Err(err).Msg("failed to compute firmware MD5 hash")
-			return c.NoContent(500)
+			return c.NoContent(http.StatusInternalServerError)
 		}
 
 		md5Sum := hex.EncodeToString(md5Hasher.Sum(nil))
@@ -103,7 +123,7 @@ func RegisterGateHandlers(e *echo.Echo, model *Model, openChannel chan struct{})
 		w.Header().Set("Content-Length", strconv.Itoa(len(firmwareFile)))
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Transfer-Encoding", "identity")
-		return c.Blob(200, "application/octet-stream", firmwareFile)
+		return c.Blob(http.StatusOK, "application/octet-stream", firmwareFile)
 	})
 }
 

@@ -1,0 +1,20 @@
+{
+  "wifi": {
+    "networks": [
+      {
+        "ssid": "Salameche",
+        "password": "Je sais pas ce que tu veux",
+        "auth_method": "WPA2Personal"
+      },
+      {
+        "ssid": "Zebiberon",
+        "password": "MerliN@44119",
+        "auth_method": "WPA2Personal"
+      }
+    ]
+  },
+  "api": {
+    "base_url": "http://192.168.1.23",
+    "api_key": "dev_gate_secret"
+  }
+}

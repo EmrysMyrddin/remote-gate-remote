@@ -1,0 +1,43 @@
+[package]
+name = "rust-gate"
+version = "0.1.2"
+authors = ["Valentin Cocaud <v.cocaud@gmail.com>"]
+edition = "2021"
+resolver = "2"
+rust-version = "1.77"
+
+[[bin]]
+name = "rust-gate"
+harness = false # do not use the built in cargo test harness -> resolve rust-analyzer errors
+
+[profile.release]
+opt-level = "s"
+
+
+[profile.dev]
+debug = true    # Symbols are nice and they don't increase the size on Flash
+opt-level = "z"
+
+[features]
+default = []
+
+experimental = ["esp-idf-svc/experimental"]
+
+[dependencies]
+log = "0.4"
+esp-idf-svc = { version = "0.51", features = ["critical-section", "embassy-time-driver", "embassy-sync"] }
+anyhow = { version = "1.0.95", features = ["backtrace"] }
+dotenv = "0.15.0"
+serde = "1.0.217"
+serde_json = "1.0.138"
+embedded-svc = { version = "0.28.1", features = ["use_serde"] }
+lazy_static = "1.5.0"
+bumpalo = { version = "3.17.0", features = ["std", "collections", "serde"] }
+heapless = "0.8.0"
+serde_with = "3.12.0"
+
+[build-dependencies]
+embuild = "0.33"
+
+[[package.metadata.esp-idf-sys.extra_components]]
+remote_component = { name = "espressif/esp_websocket_client", version = "1.1.0" }

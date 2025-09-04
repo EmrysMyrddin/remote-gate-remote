@@ -1,0 +1,5 @@
+partition_table = "./partition-table.csv"
+baudrate = 1500000
+
+[connection]
+serial = "/dev/cu.usbserial-0001"

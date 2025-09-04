@@ -2,6 +2,9 @@
   "[html]": {
     "editor.defaultFormatter": "vscode.html-language-features"
   },
+  "[rust]": {
+    "editor.tabSize": 4
+  },
   "files.exclude": {},
   "editor.quickSuggestions": {
     "strings": "on"
@@ -12,5 +15,6 @@
   "files.associations": {
     "*.h.example": "c"
   },
-  "go.buildTags": "viper_bind_struct"
+  "go.buildTags": "viper_bind_struct",
+  "rust-analyzer.linkedProjects": ["esp32/rust-gate/Cargo.toml"]
 }
